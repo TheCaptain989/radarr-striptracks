@@ -2026,8 +2026,14 @@ function process_mkvmerge_json {
       else . end
     else . end |
 
+    # Some releases only label forced subtitles in the track name, without setting the forced flag.
+    # This is only used for ordering and default track selection, and never affects which tracks are kept.
+    def named_forced:
+      (.properties.track_name // "" | ascii_downcase) as $name |
+      .type == "subtitles" and ($name | test("\\bforced\\b")) and ($name | test("\\b(non|not)[ -]?forced\\b") | not);
+
     # Output simplified dataset
-    { striptracks_log, tracks: .tracks | map({ id, type, language: .properties.language, name: .properties.track_name, forced: .properties.forced_track, default: .properties.default_track, striptracks_debug_log, striptracks_log, striptracks_keep }) }
+    { striptracks_log, tracks: .tracks | map({ id, type, language: .properties.language, name: .properties.track_name, forced: (.properties.forced_track == true or named_forced), default: .properties.default_track, striptracks_debug_log, striptracks_log, striptracks_keep }) }
   ')
   [ $striptracks_debug -ge 1 ] && echo "Debug|Track processing returned ${#striptracks_json_processed} bytes." | log
   [ $striptracks_debug -ge 2 ] && echo "Track processing returned: $(echo "$striptracks_json_processed" | jq)" | awk '{print "Debug|"$0}' | log
