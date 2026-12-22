@@ -315,6 +315,11 @@ Modifiers may be combined, such as `:any+fd` to keep all forced and all default 
 > Note the exact phrasing of the previous sentence.  There is nuance here that is not obvious.  
 > `:any+fd` is equivalent to `:any+f:any+d`, but `:eng+1d` is **not** the same as `:eng+1:eng+d`.
 
+> [!NOTE]
+> Some releases only label forced subtitles in the track name (e.g. "English (Forced)") without setting the forced flag.  
+> The `--reorder` and `--set-default-subs` options treat these tracks as forced. For example, `--subs :eng-f:eng --reorder` places them after the full English subtitles.  
+> Track selection still uses only the forced flag, so a track is never kept or removed because of its name.
+
 You can also exclude tracks with specific characteristics. For example, `:eng:fre-f` keeps all English audio tracks and French audio tracks not marked as forced.
 
 ### Track Name Matching
