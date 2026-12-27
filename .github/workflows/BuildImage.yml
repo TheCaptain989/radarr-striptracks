@@ -43,7 +43,7 @@ jobs:
 
       - name: Unit testing with bash_unit
         run: |
-          curl -s https://raw.githubusercontent.com/bash-unit/bash_unit/main/install.sh | bash
+          curl -s https://raw.githubusercontent.com/bash-unit/bash_unit/refs/tags/v2.3.3/install.sh | bash
           FORCE_COLOR=true ./bash_unit .github/tests/test_*
 
       - name: Print GitHub summary
@@ -98,7 +98,7 @@ jobs:
 
       - name: Incrementing version
         id: semantic_version
-        uses: paulhatch/semantic-version@v6.0.4
+        uses: paulhatch/semantic-version@v6.0.7
         with:
             search_commit_body: true
 

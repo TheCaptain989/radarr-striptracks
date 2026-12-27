@@ -309,11 +309,11 @@ For example, the following options, `--audio :org:any+d --subs :eng+1:any+f` wou
 - All original language audio tracks, and all Default audio tracks regardless of language
 - One English language subtitles track, and all Forced subtitles tracks regardless of language
 
-Modifiers may be combined, such as `:any+fd` to keep all forced and all default tracks, or `:eng+1d` to keep one default English track.
+Modifiers may be combined, and a track must match **all** of them. For example, `:any+fd` keeps only tracks that are both forced and default, `:eng-fd` keeps only English tracks that are neither forced nor default, and `:eng+1d` keeps one default English track.
 
 > [!NOTE]
-> Note the exact phrasing of the previous sentence.  There is nuance here that is not obvious.  
-> `:any+fd` is equivalent to `:any+f:any+d`, but `:eng+1d` is **not** the same as `:eng+1:eng+d`.
+> To keep tracks that match *any* of several modifiers, use separate codes.  
+> `:any+f:any+d` keeps all forced tracks and all default tracks, which is **not** the same as `:any+fd`. Likewise, `:eng+1d` is **not** the same as `:eng+1:eng+d`.
 
 You can also exclude tracks with specific characteristics. For example, `:eng:fre-f` keeps all English audio tracks and French audio tracks not marked as forced.
 
@@ -321,6 +321,8 @@ You can also exclude tracks with specific characteristics. For example, `:eng:fr
 Each language code can optionally be followed by an equals (`=`) and a string which is matched against the track name using substring matching (case-insensitive). Tracks that match the specified language and with a name that matches the string will be kept.
 
 Name matching can be combined with modifiers, such as `:eng+f=Commentary` to keep only forced English tracks with "commentary" in the name.
+
+The `--reorder` option uses the same matching, so a code with a name only positions the tracks that match it.
 
 ### Setting Default Track
 Use the `--set-default-audio` and `--set-default-subs` options to choose which track appears first when the video is played. Only one audio and one subtitles track may be set as default. The language codes are the same colon (`:`) prepended ISO 639-2 language codes used with the `--audio` and `--subs` options.

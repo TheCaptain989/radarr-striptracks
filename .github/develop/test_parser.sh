@@ -6,7 +6,7 @@ source /workspaces/radarr-striptracks/root/usr/local/bin/striptracks.sh
 setup_ansi_colors
 
 striptracks_pid=$$
-log() {( while read -r; do echo "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]$REPLY"; done; )}
+log() {( while read -r; do echo -n "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]"; echo_ansi "$REPLY"; done; )}
 execute_mkv_command() { :; }
 
 striptracks_json='{

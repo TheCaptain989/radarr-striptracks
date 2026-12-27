@@ -34,6 +34,13 @@ test_parser_name_match() {
   assert_equals "comment" "$(echo "$out" | jq -crM '.[] | select(.lang == "eng" and .mods[].forced == false).match')"
 }
 
+test_parser_combined_modifiers() {
+  local out
+  out=$(parse_language_codes_to_json ":eng+fd:fra-fd" "subtitles")
+  assert_equals '[{"forced":true},{"default":true}]' "$(echo "$out" | jq -crM '.[0].mods')"
+  assert_equals '[{"forced":false},{"default":false}]' "$(echo "$out" | jq -crM '.[1].mods')"
+}
+
 teardown_suite() {
   unset striptracks_exitstatus
 }
