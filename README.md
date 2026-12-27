@@ -315,6 +315,11 @@ Modifiers may be combined, and a track must match **all** of them. For example, 
 > To keep tracks that match *any* of several modifiers, use separate codes.  
 > `:any+f:any+d` keeps all forced tracks and all default tracks, which is **not** the same as `:any+fd`. Likewise, `:eng+1d` is **not** the same as `:eng+1:eng+d`.
 
+> [!NOTE]
+> Some releases only label forced subtitles in the track name (e.g. "English (Forced)") without setting the forced flag.  
+> The `--reorder` and `--set-default-subs` options treat these tracks as forced. For example, `--subs :eng-f:eng --reorder` places them after the full English subtitles.  
+> Track selection still uses only the forced flag, so a track is never kept or removed because of its name.
+
 You can also exclude tracks with specific characteristics. For example, `:eng:fre-f` keeps all English audio tracks and French audio tracks not marked as forced.
 
 ### Track Name Matching
