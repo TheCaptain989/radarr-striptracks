@@ -1897,6 +1897,7 @@ function get_track_matches_filter {
   # The language, the name, and every modifier must all match (logical AND). A missing flag is the same as false.
   # NOTE: The rule limit is not evaluated here
 
+  # shellcheck disable=SC2016
   echo '
     def track_matches($rule):
       . as $track |

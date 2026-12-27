@@ -27,10 +27,10 @@ striptracks_mkvpropedit_default_args=""
 map_default_tracks
 echo "default_flags for :eng=comment -> $striptracks_mkvpropedit_default_args" 
  
-striptracks_default_subtitles=":eng=comment-f" 
+striptracks_default_subtitles=":eng+f=comment" 
 striptracks_mkvpropedit_default_args="" 
 map_default_tracks
-echo "default_flags for :eng=comment-f -> $striptracks_mkvpropedit_default_args" 
+echo "default_flags for :eng+f=comment -> $striptracks_mkvpropedit_default_args" 
  
 striptracks_default_subtitles=":eng-f=comment" 
 striptracks_mkvpropedit_default_args="" 
