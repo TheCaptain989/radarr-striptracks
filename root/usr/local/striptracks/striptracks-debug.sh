@@ -1,3 +1,3 @@
 #!/bin/bash
 
-. /usr/local/bin/striptracks.sh -d
+. /usr/local/striptracks/striptracks.sh -d

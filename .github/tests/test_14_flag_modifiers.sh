@@ -7,7 +7,7 @@
 _log() {( while read -r; do echo "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]$REPLY"; done; )}
 
 setup_suite() {
-  source ../../root/usr/local/bin/striptracks.sh
+  source ../../root/usr/local/striptracks/striptracks.sh
   fake log :
   initialize_variables
 }

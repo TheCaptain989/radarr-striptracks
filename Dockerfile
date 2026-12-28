@@ -11,7 +11,7 @@ COPY root/ /root-layer/
 RUN \
   MOD_VERSION="${MOD_VERSION:-unknown}" && \
   sed -i -e "s/{{VERSION}}/$MOD_VERSION/" \
-    /root-layer/usr/local/bin/striptracks.sh \
+    /root-layer/usr/local/striptracks/striptracks.sh \
     /root-layer/etc/s6-overlay/s6-rc.d/init-mod-radarr-striptracks-add-package/run
 
 ## Single layer deployed image ##

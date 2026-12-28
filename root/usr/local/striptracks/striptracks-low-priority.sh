@@ -1,3 +1,3 @@
 #!/bin/bash
 
-. /usr/local/bin/striptracks.sh --priority low
+. /usr/local/striptracks/striptracks.sh --priority low

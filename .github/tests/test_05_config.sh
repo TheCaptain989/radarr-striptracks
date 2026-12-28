@@ -4,7 +4,7 @@
 # Configuration file
 
 setup_suite() {
-  source ../../root/usr/local/bin/striptracks.sh
+  source ../../root/usr/local/striptracks/striptracks.sh
   export radarr_eventtype="Import"
   initialize_variables
   initialize_mode_variables

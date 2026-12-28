@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034,SC2154
 
 striptracks_debug=1
-source /workspaces/radarr-striptracks/root/usr/local/bin/striptracks.sh
+source /workspaces/radarr-striptracks/root/usr/local/striptracks/striptracks.sh
 
 striptracks_pid=$$
 setup_ansi_colors

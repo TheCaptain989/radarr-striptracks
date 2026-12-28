@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034,SC2181,SC2154
 
 striptracks_debug=0
-source /workspaces/radarr-striptracks/root/usr/local/bin/striptracks.sh
+source /workspaces/radarr-striptracks/root/usr/local/striptracks/striptracks.sh
 
 striptracks_pid=$$
 log() {( while read -r; do echo "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]$REPLY"; done; )}

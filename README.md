@@ -84,20 +84,20 @@ The following features are only available from this repository.  These are eithe
 
 2. Either:  
     1. Configure a Custom Script from Radarr's or Sonarr's *Settings* > *Connect* screen and type the following in the **Path** field:  
-        `/usr/local/bin/striptracks.sh`  
+        `/usr/local/striptracks/striptracks.sh`  
 
         <details>
         <summary>Screenshot</summary>
 
         *Example Custom Script*  
-        ![striptracks custom script](.assets/striptracks-v3-custom-script.png "Radarr/Sonarr custom script settings")
+        ![striptracks custom script](.assets/striptracks-v4-custom-script.png "Radarr/Sonarr custom script settings")
 
         </details>
 
     *or*
 
     2. Configure an [import script](#import-mode "Import Mode") from Radarr's or Sonarr's *Settings* > *Media Management* > *Importing* > *Import Using Script* screen and type the following in the **Import Script Path** field:  
-        `/usr/local/bin/striptracks.sh`
+        `/usr/local/striptracks/striptracks.sh`
 
         <details>
         <summary>Screenshot</summary>
@@ -438,7 +438,7 @@ For example, given a source video (w/original language of English) that has the 
 And using the command line:
 
 ```shell
-/usr/local/bin/striptracks.sh --audio :org+1:eng+1:fre+1:und+1 --subs :eng+1:fre+1:spa+1 --reorder
+/usr/local/striptracks/striptracks.sh --audio :org+1:eng+1:fre+1:und+1 --subs :eng+1:fre+1:spa+1 --reorder
 ```
 
 Will create an MKV file with tracks:
@@ -503,7 +503,7 @@ To supply arguments to the script, you must either use one of the included wrapp
 > It is therefore recommended to place custom scripts in the `/config` directory so they will survive container updates, but they may be placed anywhere that is accessible by Radarr or Sonarr.
 
 ### Included Wrapper Scripts
-For your convenience, several wrapper scripts are included in the `/usr/local/bin/` directory.  
+For your convenience, several wrapper scripts are included in the `/usr/local/striptracks/` directory.  
 You may use any of these in place of `striptracks.sh` mentioned in the [Installation](#installation) section above.
 
 <details>
@@ -538,7 +538,7 @@ To configure an entry from the [Examples](#examples) section above, create and s
 ```shell
 #!/bin/bash
 
-. /usr/local/bin/striptracks.sh -d -a :eng:kor:jpn -s :eng:spa
+. /usr/local/striptracks/striptracks.sh -d -a :eng:kor:jpn -s :eng:spa
 ```
 
 Make it executable:
@@ -547,7 +547,7 @@ Make it executable:
 chmod +x /config/striptracks-custom.sh
 ```
 
-Then put `/config/striptracks-custom.sh` in the **Path** field in place of `/usr/local/bin/striptracks.sh` mentioned in the [Installation](#installation) section above.
+Then put `/config/striptracks-custom.sh` in the **Path** field in place of `/usr/local/striptracks/striptracks.sh` mentioned in the [Installation](#installation) section above.
 
 </details>
 
@@ -624,13 +624,13 @@ Because the script is not called from within Radarr or Sonarr, their database is
 To keep English and Unknown audio and English subtitles on all video files ending in .MKV, .AVI, or .MP4 in the `/movies` directory, enter the following at the Linux command-line:
 
 ```shell
-find /movies/ -type f \( -name "*.mkv" -o -name "*.avi" -o -name "*.mp4" \) | while read file; do /usr/local/bin/striptracks.sh -f "$file" -a :eng:und -s :eng; done
+find /movies/ -type f \( -name "*.mkv" -o -name "*.avi" -o -name "*.mp4" \) | while read file; do /usr/local/striptracks/striptracks.sh -f "$file" -a :eng:und -s :eng; done
 ```
 
 Here's another example to keep English, Danish, Unknown languages, and all forced subtitles on all video files in your `./videos` directory (requires the `file` program; testable with `file -v`):
 
 ```shell
-find ./videos/ -type f | while read filename; do if file -i "$filename" | grep -q video; then /usr/local/bin/striptracks.sh --file "$filename" --audio :eng:dan:und --subs :eng:dan:und:any+f; fi; done
+find ./videos/ -type f | while read filename; do if file -i "$filename" | grep -q video; then /usr/local/striptracks/striptracks.sh --file "$filename" --audio :eng:dan:und --subs :eng:dan:und:any+f; fi; done
 ```
 
 </details>
@@ -701,6 +701,21 @@ Breaking changes and highlights for each major version, newest first.
 
 ## Version 4.0
 **New:** More [modifiers](#language-code-modifiers), and the `--flags-from-names` option.
+
+**Breaking:** The scripts have moved from `/usr/local/bin/` to `/usr/local/striptracks/`.
+
+> [!IMPORTANT]
+> Beginning with Radarr v7.1.2.11103 and Sonarr v5.0.0.2569, Custom Scripts are no longer allowed to execute from `/usr/local/bin/`. Existing Custom Script connections that use this path **silently stop running**.  
+In the `radarr.txt` or `sonarr.txt` log file, you will see the following error:
+
+```
+xxxx-xx-xx xx:xx:xx.x|Warn|RadarrErrorPipeline|Invalid request Validation failed: 
+ -- Path: Must not be a descendant of '/usr/local/bin'
+```
+
+> Change the **Path** of each connection in *Settings* > *Connect* to `/usr/local/striptracks/striptracks.sh`, or to the matching [wrapper script](#included-wrapper-scripts).
+
+The old path still works everywhere else, such as in Import Mode, Batch Mode, your own wrapper scripts, and earlier versions of Radarr/Sonarr. Changing to the new path is still recommended.
 
 **Breaking:** A track must now match **every** part of a language code to be selected.
 

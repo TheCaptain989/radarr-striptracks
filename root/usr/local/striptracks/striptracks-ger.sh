@@ -1,3 +1,3 @@
 #!/bin/bash
 
-. /usr/local/bin/striptracks.sh --audio :ger:deu:und --subs :ger:deu
+. /usr/local/striptracks/striptracks.sh --audio :ger:deu:und --subs :ger:deu

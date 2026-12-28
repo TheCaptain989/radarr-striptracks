@@ -5,7 +5,7 @@
 # mkvtoolnix installed from BuildImage.yml
 
 setup_suite() {
-  source ../../root/usr/local/bin/striptracks.sh
+  source ../../root/usr/local/striptracks/striptracks.sh
   initialize_variables
   fake log :
 }

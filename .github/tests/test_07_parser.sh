@@ -4,7 +4,7 @@
 # Tests for parse_language_codes_to_json
 
 setup_suite() {
-  source ../../root/usr/local/bin/striptracks.sh
+  source ../../root/usr/local/striptracks/striptracks.sh
   initialize_variables
 }
 
