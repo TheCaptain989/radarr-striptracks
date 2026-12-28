@@ -707,7 +707,6 @@ Option|Before 4.0|4.0 and later
 `:any+fd`|Forced **or** default tracks|Forced **and** default tracks<br/>For the old behavior, use `:any+f:any+d`
 `--subs :eng=SDH`|All English subtitles (name was ignored)|Only English subtitles with "SDH" in the name<br/>Also applies to `--audio`
 
-
 ### Version 3.0
 **New:** [Import Mode](#import-mode).
 
@@ -717,12 +716,9 @@ Option|Before 3.0|3.0 and later
 ---|---|---
 `:eng=SDH-f`|Skip English forced tracks that have `SDH` in the name|Select English tracks that have `SDH-f` in the name<br/>For the old behavior, use `:eng-f=SDH`
 
-
-
 ### Version 2.0
 **New:** Automatic language detection.
 
 **Breaking:** Radarr/Sonarr v3 or later is required. For Radarr/Sonarr v2, use mod release 1.3 or earlier.
-
 
 [notes]: .assets/notes.png "Note"

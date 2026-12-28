@@ -281,7 +281,7 @@ Examples:
   $striptracks_script --subs :eng-f:eng --reorder --flags-from-names
                   # Detect audio to keep, keep all English subtitles
                   # Reorder the tracks so all forced subtitles tracks are placed after the regular subtitles.
-                  # Treat the forced flag as set when the track name contains "Forced"
+                  # Treat the forced flag as set when the track name contains \"Forced\"
 "
   echo "$usage"
 }
