@@ -708,7 +708,7 @@ Breaking changes and highlights for each major version, newest first.
 > Beginning with Radarr v7.1.2.11103 and Sonarr v5.0.0.2569, Custom Scripts are no longer allowed to execute from `/usr/local/bin/`. Existing Custom Script connections that use this path **silently stop running**.  
 In the `radarr.txt` or `sonarr.txt` log file, you will see the following error:
 
-```
+```text
 xxxx-xx-xx xx:xx:xx.x|Warn|RadarrErrorPipeline|Invalid request Validation failed: 
  -- Path: Must not be a descendant of '/usr/local/bin'
 ```
