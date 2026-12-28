@@ -156,15 +156,15 @@ See [Automatic Language Detection](#automatic-language-detection) for more detai
 The source video can be any mkvtoolnix supported video format. The output is an MKV file with the same name and the same permissions. Owner is preserved if the script is executed as root.  
 Chapters, if they exist, are preserved. The Title attribute in the MKV is set to the movie title plus year  
 (ex: `The Sting (1973)`) or the series title plus episode information (ex: `Happy! 01x01 - What Smiles Are For`).  
-Unless in Import mode, the language of the video file will be updated in the Radarr or Sonarr database to reflect the actual languages preserved in the remuxed video, and the video will be renamed according to the Radarr/Sonarr rules if needed (for example, if a removed track would trigger a name change.)
+Unless in [Import Mode](#import-mode), the language of the video file will be updated in the Radarr or Sonarr database to reflect the actual languages preserved in the remuxed video, and the video will be renamed according to the Radarr/Sonarr rules if needed (for example, if a removed track would trigger a name change.)
 
 If the resulting video file would contain the same tracks as the original, and it's already an MKV, the remux step is skipped.
 
 > [!TIP]
-> Unless in Import mode, if you've configured the Radarr/Sonarr **Recycle Bin** path correctly, the original video will be moved there unless disabled with the `--disable-recycle` option.  
+> If you've configured the Radarr/Sonarr **Recycle Bin** path correctly, the original video will be moved there unless disabled with the `--disable-recycle` option.
 
 > [!CAUTION]
-> If you have ***not*** configured the Recycle Bin, the original video file will be deleted/overwritten and permanently lost. When in Import mode, the source video is always deleted.
+> If you have ***not*** configured the Recycle Bin, the original video file will be deleted/overwritten and permanently lost. When in Import Mode, the source video is always deleted.
 
 ## Automatic Language Detection
 When the script is called with no arguments, it will attempt to detect the language(s) configured within Radarr/Sonarr on the particular movie or TV show.  
@@ -323,7 +323,7 @@ Modifiers may be combined, and a track must match **all** of them. For example, 
 > `:any+f:any+d` keeps all forced tracks and all default tracks, which is **not** the same as `:any+fd`. Likewise, `:eng+1d` is **not** the same as `:eng+1:eng+d`.
 
 > [!NOTE]
-> The `o` modifier is **not** the same as the [`:org` language code](#original-language-code). The `o` modifier checks the original language flag of each track in the video file, while `:org` uses the original language reported by Radarr/Sonarr.  
+> The `o` modifier is **not** the same as the `:org` language code. The `o` modifier checks the original language flag of each track in the video file, while `:org` uses the [original language](#original-language-code) reported by Radarr/Sonarr.  
 > Many videos never set the original language flag, in which case `+o` matches nothing.
 
 You can also exclude tracks with specific characteristics. For example, `:eng:fre-f` keeps all English audio tracks and French audio tracks not marked as forced.
@@ -337,9 +337,9 @@ The `--reorder` option uses the same matching, so a code with a name only positi
 
 ### Flags From Track Names
 By default, modifiers check only the boolean flag of each track. However, some videos have labels in the track name (e.g. "English (Forced)" or "English (SDH)") without setting the matching flag.
-In these instances, the modified won't normally match the tracks (e.g. `+f` won't match a track that is only named "Forced" and `-f` won't exclude it).
+In these instances, the modifier won't match the tracks (e.g. `f` won't match a track that is only named "Forced", but not flagged).
 
-To alter this behavior, use the `--flags-from-names` option. This treats a flag as set if the flag itself is set *or* the track name contains one of a list of key words below.
+To alter this behavior, use the `--flags-from-names` option. This treats a flag as set if the flag itself is set *or* the track name contains one of the key words below.
 This applies everywhere modifiers are used: track selection, reorder, and setting default tracks.
 
 <details>
@@ -352,7 +352,7 @@ Modifier|Words Recognized in the Track Name|Track Types
 `v`|Visually Impaired, Audio Description, Descriptive Audio|All
 `c`|Commentary|All
 
-Only whole English words are recognized, and case is ignored. Names such as "Non-Forced", "Not Forced", "Unforced", and "No Commentary" will not match. The `d`, `t`, and `o` modifiers always check only the flag. The flags in the output file are not changed.
+Only whole English words are recognized, and case is ignored. Names such as "Non-Forced", "Not Forced", "Unforced", and "No Commentary" will not match. The `d`, `t`, and `o` modifiers have no matching key words and always check only the flag. The flags in the output file are not changed.
 
 </details>
 
@@ -370,6 +370,8 @@ Only whole English words are recognized, and case is ignored. Names such as "Non
 
 </details>
 
+More information about track flags can be found in the [Matroska specification](https://www.matroska.org/technical/elements.html#:~:text=Description-,Track,-Tracks "Matroska track flags") documentation.
+
 ### Setting Default Track
 Use the `--set-default-audio` and `--set-default-subs` options to choose which track appears first when the video is played. Only one audio and one subtitles track may be set as default. The language codes are the same colon (`:`) prepended ISO 639-2 language codes used with the `--audio` and `--subs` options.
 
@@ -386,11 +388,11 @@ The setting of default track flags occurs after the track selection logic.
 <details>
 <summary>Default Track Examples</summary>
 
-- If you want to set the default subtitles track to the first hearing impaired English track, you could use:  
+- If you want to set the default subtitles track to the first flagged hearing impaired English track, you could use:  
 `--set-default-subs :eng+h`  
-or, to broaden the match for any hearing impaired English track, you could use:  
+or, to broaden the match and also search the track names for "SDH" and "Hearing Impaired", you could use:  
 `--set-default-subs :eng+h --flags-from-names`  
-or, to match only on the track name, you could use:  
+or, to match only on the track name containing "SDH" regardless of the flag, you could use:  
 `--set-default-subs :eng=SDH`
 
 - To set the default audio track to Dutch, and if not found, to English:  
@@ -589,12 +591,12 @@ In a `docker run` command, it would be:
 The only events/notification triggers that are supported in Custom Script mode are **On Import** and **On Upgrade**.  The script will log an error if executed by any other trigger.
 
 ## Import Mode
-When entered in Radarr's or Sonarr's *Import Script Path* field, the script is placed in Import mode.  In this mode, Radarr/Sonarr will run the script to pickup the downloaded video from your download client instead of using the built-in functionality.
+When entered in Radarr's or Sonarr's *Import Script Path* field, the script is placed in Import Mode.  In this mode, Radarr/Sonarr will run the script to pickup the downloaded video from your download client instead of using the built-in functionality.
 This mode allows the script to process the video tracks before the file is fully added to the library, gaining some efficiency by remuxing and moving the video at the same time.
 However, because the Radarr/Sonarr database is not updated before the remux step, this introduces some inherent limitations.
 
 ### Script Execution Differences in Import Mode
-In Import mode, the script behaves similarly to Custom Script mode but with the following differences:
+In Import Mode, the script behaves similarly to Custom Script mode but with the following differences:
 * *Metadata is automatically preserved (if the source is an MKV).*<br/>Radarr/Sonarr does not update its database until after the script exits.
 * *Duplicate Radarr/Sonarr entries will exist when the source video is not an MKV.*<br/>A manual Refresh & Scan will delete the duplicate entry, but the script cannot correct this due to the database update timing.
 * *Other automated database cleanup steps, like rename and language code updates cannot be processed.*<br/>Database update timing prevents this.
@@ -694,7 +696,7 @@ This would not be possible without the following:
 Inspired by Endoro's post on [VideoHelp](https://forum.videohelp.com/threads/343271-BULK-remove-non-English-tracks-from-MKV-container#post2292889).  
 Icons made by [Freepik](https://www.freepik.com) from [Flaticon](https://www.flaticon.com/)
 
-## Major Release Notes
+# Major Release Notes
 Breaking changes and highlights for each major version, newest first.
 
 ### Version 4.0
