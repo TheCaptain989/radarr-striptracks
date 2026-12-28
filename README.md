@@ -335,9 +335,9 @@ To alter this default behavior, use the `--flags-from-names` option. This treats
 <summary>Flags From Track Names Examples</summary>
 
 - To place named forced tracks after the regular English subtitles:  
-`--subs :eng-f:eng --reorder --flags-from-names` 
+`--subs :eng-f:eng --reorder --flags-from-names`
 - To **remove** all forced tracks, including those only labeled in the name:  
-`--subs :eng-f --flags-from-names` 
+`--subs :eng-f --flags-from-names`
 
 </details>
 
