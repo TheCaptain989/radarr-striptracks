@@ -16,6 +16,7 @@ setup() {
   export striptracks_audiokeep=":eng"
   export striptracks_subskeep=":eng-f:eng:ger"
   export striptracks_reorder="true"
+  export striptracks_flags_from_names="true"
   export striptracks_default_audio=""
   export striptracks_default_subtitles=""
   export striptracks_mkvmerge_default_args=""
@@ -69,11 +70,25 @@ test_default_subs_skips_forced_name() {
   assert_matches "--default-track-flag 3:1.*" "$striptracks_mkvmerge_default_args"
 }
 
-test_forced_name_does_not_change_selection() {
+test_forced_name_selection() {
   build_json "English (Forced)" false
   striptracks_subskeep=":eng-f"
   process_mkvmerge_json
-  assert_equals "0,1,2,3" "$(echo "$striptracks_json_processed" | jq -r '[.tracks[] | select(.striptracks_keep) | .id] | join(",")')"
+  assert_equals "0,1,3" "$(echo "$striptracks_json_processed" | jq -r '[.tracks[] | select(.striptracks_keep) | .id] | join(",")')"
+  striptracks_subskeep=":eng+f"
+  process_mkvmerge_json
+  assert_equals "0,1,2" "$(echo "$striptracks_json_processed" | jq -r '[.tracks[] | select(.striptracks_keep) | .id] | join(",")')"
+}
+
+test_forced_name_ignored_without_option() {
+  striptracks_flags_from_names=""
+  build_json "English (Forced)" false
+  striptracks_default_subtitles=":eng-f"
+  process_mkvmerge_json
+  determine_track_order
+  map_default_tracks
+  assert_equals "0:0,0:1,0:2,0:3,0:4" "$striptracks_neworder"
+  assert_matches "--default-track-flag 2:1.*" "$striptracks_mkvmerge_default_args"
   striptracks_subskeep=":eng+f"
   process_mkvmerge_json
   assert_equals "0,1" "$(echo "$striptracks_json_processed" | jq -r '[.tracks[] | select(.striptracks_keep) | .id] | join(",")')"

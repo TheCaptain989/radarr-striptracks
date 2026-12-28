@@ -240,6 +240,7 @@ The syntax for the command-line is:
 ```shell
 striptracks.sh [{-a|--audio} <audio_languages>[{+|-}modifiers][=name] [{-s|--subs} <subtitle_languages>[{+|-}modifiers][=name]] [{-f|--file} <video_file>]]
                [--reorder]
+               [--flags-from-names]
                [--disable-recycle]
                [--skip-profile <profile_name>]...
                [--set-default-audio <audio_languages>[{+|-}modifiers][=name]]
@@ -261,6 +262,7 @@ Option|Argument|Description
 `-s`, `--subs`|`<subtitle_languages>[{+\|-}modifiers][=name]`|Subtitle languages to keep<br/>ISO 639-2 code(s) prefixed with a colon (`:`)<br/>Each code may optionally be followed by a plus (`+`) to include or minus (`-`) to exclude tracks and one or more modifiers.<br/>Each code may optionally be followed by an equals (`=`) and a track name matching string.
 `-f`, `--file`|`<video_file>`|If included, the script enters **[Batch Mode](#batch-mode)** and processes the specified video file.<br/>Requires the `--audio` option.<br/>![notes] **Do not** use this argument when called from Radarr or Sonarr!
 `--reorder`||Reorder audio and subtitles tracks to match the language code order specified in the `<audio_languages>` and `<subtitle_languages>` arguments.
+`--flags-from-names`||Also treat subtitles tracks as forced when the word "Forced" is in the track name. See [Flags From Track Names](#flags-from-track-names).
 `--disable-recycle`||Disable recycle bin use, even if configured in Radarr/Sonarr
 `--skip-profile`|`<profile_name>`|Skip processing if the video was downloaded using the specified Quality Profile name.<br/>May be specified multiple times to skip multiple profiles.
 `--set-default-audio`|`<audio_languages>[{+\|-}modifiers][=name]`|[Set the default](#setting-default-track) audio track to the first track that matches, and all other tracks are marked as not default.<br/>Each code may optionally be followed by a plus (`+`) or minus (`-`) and one or more modifiers.<br/>Each code may optionally be followed by an equals (`=`) and a track name matching string.
@@ -315,11 +317,6 @@ Modifiers may be combined, and a track must match **all** of them. For example, 
 > To keep tracks that match *any* of several modifiers, use separate codes.  
 > `:any+f:any+d` keeps all forced tracks and all default tracks, which is **not** the same as `:any+fd`. Likewise, `:eng+1d` is **not** the same as `:eng+1:eng+d`.
 
-> [!NOTE]
-> Some releases only label forced subtitles in the track name (e.g. "English (Forced)") without setting the forced flag.  
-> The `--reorder` and `--set-default-subs` options treat these tracks as forced. For example, `--subs :eng-f:eng --reorder` places them after the full English subtitles.  
-> Track selection still uses only the forced flag, so a track is never kept or removed because of its name.
-
 You can also exclude tracks with specific characteristics. For example, `:eng:fre-f` keeps all English audio tracks and French audio tracks not marked as forced.
 
 ### Track Name Matching
@@ -328,6 +325,23 @@ Each language code can optionally be followed by an equals (`=`) and a string wh
 Name matching can be combined with modifiers, such as `:eng+f=Commentary` to keep only forced English tracks with "commentary" in the name.
 
 The `--reorder` option uses the same matching, so a code with a name only positions the tracks that match it.
+
+### Flags From Track Names
+Some releases only label forced subtitles in the track name (e.g. "English (Forced)") without setting the forced flag. By default, the `f` modifier checks only the flag, so `+f` won't match these tracks and `-f` will match them.
+
+To alter this default behavior, use the `--flags-from-names` option. This treats a subtitles track as forced if its forced flag is set *or* its name contains the word "Forced". This applies everywhere the `f` modifier is used: track selection, reorder, and setting default subtitles.
+
+<details>
+<summary>Flags From Track Names Examples</summary>
+
+- To place named forced tracks after the regular English subtitles:  
+`--subs :eng-f:eng --reorder --flags-from-names` 
+- To **remove** all forced tracks, including those only labeled in the name:  
+`--subs :eng-f --flags-from-names` 
+
+</details>
+
+Only the whole English word "Forced" is recognized. Names such as "Non-Forced", "Not Forced", and "Unforced" do not count as forced. Audio tracks are not affected, and the flags in the output file are not changed.
 
 ### Setting Default Track
 Use the `--set-default-audio` and `--set-default-subs` options to choose which track appears first when the video is played. Only one audio and one subtitles track may be set as default. The language codes are the same colon (`:`) prepended ISO 639-2 language codes used with the `--audio` and `--subs` options.
@@ -339,19 +353,19 @@ These options can also use the same modifiers (`f` and `d`) and optional name ma
 The setting of default track flags occurs after the track selection logic.
 
 > [!NOTE]
-> This is not a robust feature. It relies heavily on the track order and names from the source video file.
+> This feature relies heavily on the track order and names from the source video file.
 > You may therefore not obtain consistent results.
 
 <details>
 <summary>Default Track Examples</summary>
 
-If you want to set the default subtitles track to the first hearing impaired English track, you would use:  
+- If you want to set the default subtitles track to the first hearing impaired English track, you would use:  
 `--set-default-subs :eng=SDH`
 
-To set the default audio track to Dutch, and if not found, to English:  
+- To set the default audio track to Dutch, and if not found, to English:  
 `--set-default-audio :dut:eng`
 
-To set the default subtitles track to the first non-forced English track:  
+- To set the default subtitles track to the first non-forced English track:  
 `--set-default-subs :eng-f`
 
 </details>

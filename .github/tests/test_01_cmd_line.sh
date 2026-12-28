@@ -70,6 +70,11 @@ test_set_reorder(){
   assert_equals "true" "$striptracks_reorder"
 }
 
+test_set_flags_from_names(){
+  process_command_line --flags-from-names
+  assert_equals "true" "$striptracks_flags_from_names"
+}
+
 test_set_disable_recycle(){
   process_command_line --disable-recycle
   assert_equals "false" "$striptracks_recycle"
