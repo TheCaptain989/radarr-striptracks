@@ -262,7 +262,7 @@ Option|Argument|Description
 `-s`, `--subs`|`<subtitle_languages>[{+\|-}modifiers][=name]`|Subtitle languages to keep<br/>ISO 639-2 code(s) prefixed with a colon (`:`)<br/>Each code may optionally be followed by a plus (`+`) to include or minus (`-`) to exclude tracks and one or more modifiers.<br/>Each code may optionally be followed by an equals (`=`) and a track name matching string.
 `-f`, `--file`|`<video_file>`|If included, the script enters **[Batch Mode](#batch-mode)** and processes the specified video file.<br/>Requires the `--audio` option.<br/>![notes] **Do not** use this argument when called from Radarr or Sonarr!
 `--reorder`||Reorder audio and subtitles tracks to match the language code order specified in the `<audio_languages>` and `<subtitle_languages>` arguments.
-`--flags-from-names`||Also treat subtitles tracks as forced when the word "Forced" is in the track name. See [Flags From Track Names](#flags-from-track-names).
+`--flags-from-names`||Also treat certain flags as set when the track name contains specific descriptive text, such as "Forced" or "SDH".<br/>See [Flags From Track Names](#flags-from-track-names).
 `--disable-recycle`||Disable recycle bin use, even if configured in Radarr/Sonarr
 `--skip-profile`|`<profile_name>`|Skip processing if the video was downloaded using the specified Quality Profile name.<br/>May be specified multiple times to skip multiple profiles.
 `--set-default-audio`|`<audio_languages>[{+\|-}modifiers][=name]`|[Set the default](#setting-default-track) audio track to the first track that matches, and all other tracks are marked as not default.<br/>Each code may optionally be followed by a plus (`+`) or minus (`-`) and one or more modifiers.<br/>Each code may optionally be followed by an equals (`=`) and a track name matching string.
@@ -302,6 +302,11 @@ Modifier|Function
 ---|---
 `f`|When prefixed with `+`: selects only tracks with the forced flag set.<br/>When prefixed with `-`: selects only tracks without the forced flag set.
 `d`|When prefixed with `+`: selects only tracks with the default flag set.<br/>When prefixed with `-`: selects only tracks without the default flag set.
+`h`|When prefixed with `+`: selects only tracks with the hearing impaired flag set.<br/>When prefixed with `-`: selects only tracks without the hearing impaired flag set.
+`v`|When prefixed with `+`: selects only tracks with the visual impaired flag set.<br/>When prefixed with `-`: selects only tracks without the visual impaired flag set.
+`t`|When prefixed with `+`: selects only tracks with the text descriptions flag set.<br/>When prefixed with `-`: selects only tracks without the text descriptions flag set.
+`o`|When prefixed with `+`: selects only tracks with the original language flag set.<br/>When prefixed with `-`: selects only tracks without the original language flag set.
+`c`|When prefixed with `+`: selects only tracks with the commentary flag set.<br/>When prefixed with `-`: selects only tracks without the commentary flag set.
 `[0-9]`|Specifies the maximum number of tracks to select.<br/>Based on the order of the tracks in the original source video.<br/>This is meaningless for the `--set-default-audio` and `--set-default-subs` options as they always only select 1 track.
 
 </details>
@@ -317,6 +322,10 @@ Modifiers may be combined, and a track must match **all** of them. For example, 
 > To keep tracks that match *any* of several modifiers, use separate codes.  
 > `:any+f:any+d` keeps all forced tracks and all default tracks, which is **not** the same as `:any+fd`. Likewise, `:eng+1d` is **not** the same as `:eng+1:eng+d`.
 
+> [!NOTE]
+> The `o` modifier is **not** the same as the [`:org` language code](#original-language-code). The `o` modifier checks the original language flag of each track in the video file, while `:org` uses the original language reported by Radarr/Sonarr.  
+> Many videos never set the original language flag, in which case `+o` matches nothing.
+
 You can also exclude tracks with specific characteristics. For example, `:eng:fre-f` keeps all English audio tracks and French audio tracks not marked as forced.
 
 ### Track Name Matching
@@ -327,28 +336,46 @@ Name matching can be combined with modifiers, such as `:eng+f=Commentary` to kee
 The `--reorder` option uses the same matching, so a code with a name only positions the tracks that match it.
 
 ### Flags From Track Names
-Some releases only label forced subtitles in the track name (e.g. "English (Forced)") without setting the forced flag. By default, the `f` modifier checks only the flag, so `+f` won't match these tracks and `-f` will match them.
+By default, modifiers check only the boolean flag of each track. However, some videos have labels in the track name (e.g. "English (Forced)" or "English (SDH)") without setting the matching flag.
+In these instances, the modified won't normally match the tracks (e.g. `+f` won't match a track that is only named "Forced" and `-f` won't exclude it).
 
-To alter this default behavior, use the `--flags-from-names` option. This treats a subtitles track as forced if its forced flag is set *or* its name contains the word "Forced". This applies everywhere the `f` modifier is used: track selection, reorder, and setting default subtitles.
+To alter this behavior, use the `--flags-from-names` option. This treats a flag as set if the flag itself is set *or* the track name contains one of a list of key words below.
+This applies everywhere modifiers are used: track selection, reorder, and setting default tracks.
+
+<details>
+<summary>Table of Key Words as Flags</summary>
+
+Modifier|Words Recognized in the Track Name|Track Types
+---|---|---
+`f`|Forced|Subtitles
+`h`|SDH, Hearing Impaired|All
+`v`|Visually Impaired, Audio Description, Descriptive Audio|All
+`c`|Commentary|All
+
+Only whole English words are recognized, and case is ignored. Names such as "Non-Forced", "Not Forced", "Unforced", and "No Commentary" will not match. The `d`, `t`, and `o` modifiers always check only the flag. The flags in the output file are not changed.
+
+</details>
 
 <details>
 <summary>Flags From Track Names Examples</summary>
 
 - To place named forced tracks after the regular English subtitles:  
 `--subs :eng-f:eng --reorder --flags-from-names`
+- To place both forced and hearing impaired tracks after the regular English subtitles:  
+`--subs :eng-fh:eng --reorder --flags-from-names`
 - To **remove** all forced tracks, including those only labeled in the name:  
 `--subs :eng-f --flags-from-names`
+- To **remove** all commentary audio tracks, including those only labeled in the name:  
+`--audio :eng-c --flags-from-names`
 
 </details>
-
-Only the whole English word "Forced" is recognized. Names such as "Non-Forced", "Not Forced", and "Unforced" do not count as forced. Audio tracks are not affected, and the flags in the output file are not changed.
 
 ### Setting Default Track
 Use the `--set-default-audio` and `--set-default-subs` options to choose which track appears first when the video is played. Only one audio and one subtitles track may be set as default. The language codes are the same colon (`:`) prepended ISO 639-2 language codes used with the `--audio` and `--subs` options.
 
 The first track of the specified language will have its default flag set and all other tracks (of any language) will have their default flag disabled. Multiple codes are evaluated left to right, with the first match being set as the default track.
 
-These options can also use the same modifiers (`f` and `d`) and optional name matching (`=`) that the regular track selection logic uses. (Though a `+d` modifier doesn't make much sense here, since that's what you're setting.)  You could use this to set the default subtitles track to hearing impaired (SDH), for example.
+These options can also use the same [modifiers](#language-code-modifiers) and optional name matching (`=`) that the regular track selection logic uses. (Though a `+d` modifier doesn't make much sense here, since that's what you're setting.)  You could use this to set the default subtitles track to one flagged hearing impaired, for example.
 
 The setting of default track flags occurs after the track selection logic.
 
@@ -359,7 +386,11 @@ The setting of default track flags occurs after the track selection logic.
 <details>
 <summary>Default Track Examples</summary>
 
-- If you want to set the default subtitles track to the first hearing impaired English track, you would use:  
+- If you want to set the default subtitles track to the first hearing impaired English track, you could use:  
+`--set-default-subs :eng+h`  
+or, to broaden the match for any hearing impaired English track, you could use:  
+`--set-default-subs :eng+h --flags-from-names`  
+or, to match only on the track name, you could use:  
 `--set-default-subs :eng=SDH`
 
 - To set the default audio track to Dutch, and if not found, to English:  
@@ -431,15 +462,15 @@ There is no way to force the script to remove audio tracks with these codes.
 <summary>Command-line Examples</summary>
 
 ```shell
--d 2                              # Enable debugging level 2, audio and subtitles
-                                  # languages detected from Radarr/Sonarr
+-d 2                              # Enable debugging level 2, audio and subtitles languages
+                                  # detected from Radarr/Sonarr
 -a :eng:und -s :eng               # Keep English and Unknown audio, and English subtitles
 -a :org:eng -s :any+f:eng         # Keep English and Original audio, and all forced or English subtitles
 -a :eng                           # Keep English audio and remove all subtitles
 -a :any                           # Keep all audio and remove all subtitles
 -d -a :eng:kor:jpn -s :eng:spa    # Enable debugging level 1, keeping English, Korean, and Japanese audio,
                                   # and English and Spanish subtitles
--f "/movies/Finding Nemo (2003).mkv" -a :eng:und -s :eng
+--file "/movies/Finding Nemo (2003).mkv" -a :eng:und -s :eng
                                   # Batch Mode
                                   # Keep English and Unknown audio and English subtitles, processing
                                   # video specified
@@ -454,6 +485,10 @@ There is no way to force the script to remove audio tracks with these codes.
                                   # Set the first Original language audio track, and if not found, the first English audio track, as default
                                   # Set the first non-forced English subtitles tracks as default
                                   # Force delete the original video after remuxing
+--subs :eng-f:eng --reorder --flags-from-names
+                                  # Detect audio to keep, keep all English subtitles
+                                  # Reorder the tracks so all forced subtitles tracks are placed after the regular subtitles.
+                                  # Treat the forced flag as set when the track name contains "Forced"
 ```
 
 </details>
@@ -572,7 +607,7 @@ Using this function, you can easily process all of your video files in any subdi
 
 ### Script Execution Differences in Batch Mode
 Because the script is not called from within Radarr or Sonarr, their database is unavailable to the script.  Therefore, expect the following behavior while in Batch Mode:
-* *The filename must be specified on the command-line.*<br/>The `-f` option places the script in Batch Mode
+* *The filename must be specified on the command-line.*<br/>The `--file` option places the script in Batch Mode
 * *No audio or subtitles language detection occurs.*<br/>Both the audio and subtitles languages must be specified on the command-line.
 * *The `:org` language code is meaningless.*<br/>The original video language cannot be determined.
 * *Profile skipping is not available.*
@@ -593,7 +628,7 @@ find /movies/ -type f \( -name "*.mkv" -o -name "*.avi" -o -name "*.mp4" \) | wh
 Here's another example to keep English, Danish, Unknown languages, and all forced subtitles on all video files in your `./videos` directory (requires the `file` program; testable with `file -v`):
 
 ```shell
-find ./videos/ -type f | while read filename; do if file -i "$filename" | grep -q video; then /usr/local/bin/striptracks.sh -f "$filename" --audio :eng:dan:und --subs :eng:dan:und:any+f; fi; done
+find ./videos/ -type f | while read filename; do if file -i "$filename" | grep -q video; then /usr/local/bin/striptracks.sh --file "$filename" --audio :eng:dan:und --subs :eng:dan:und:any+f; fi; done
 ```
 
 </details>
@@ -659,8 +694,35 @@ This would not be possible without the following:
 Inspired by Endoro's post on [VideoHelp](https://forum.videohelp.com/threads/343271-BULK-remove-non-English-tracks-from-MKV-container#post2292889).  
 Icons made by [Freepik](https://www.freepik.com) from [Flaticon](https://www.flaticon.com/)
 
-## Legacy Change Notes
-Beginning with version 2.0 of this mod, it only supports v3 or later of Radarr/Sonarr.  For legacy Radarr/Sonarr v2 please use mod release 1.3 or earlier.  
-Version 2.0 of this mod introduced automatic language detection.
+## Major Release Notes
+Breaking changes and highlights for each major version, newest first.
+
+### Version 4.0
+**New:** More [modifiers](#language-code-modifiers), and the `--flags-from-names` option.
+
+**Breaking:** A track must now match **every** part of a language code to be selected.
+
+Option|Before 4.0|4.0 and later
+---|---|---
+`:any+fd`|Forced **or** default tracks|Forced **and** default tracks<br/>For the old behavior, use `:any+f:any+d`
+`--subs :eng=SDH`|All English subtitles (name was ignored)|Only English subtitles with "SDH" in the name<br/>Also applies to `--audio`
+
+
+### Version 3.0
+**New:** [Import Mode](#import-mode).
+
+**Breaking:** In `--set-default-audio` and `--set-default-subs`, modifiers must come before the track name.
+
+Option|Before 3.0|3.0 and later
+---|---|---
+`:eng=SDH-f`|Skip English forced tracks that have `SDH` in the name|Select English tracks that have `SDH-f` in the name<br/>For the old behavior, use `:eng-f=SDH`
+
+
+
+### Version 2.0
+**New:** Automatic language detection.
+
+**Breaking:** Radarr/Sonarr v3 or later is required. For Radarr/Sonarr v2, use mod release 1.3 or earlier.
+
 
 [notes]: .assets/notes.png "Note"

@@ -28,13 +28,15 @@ build_json() {
   striptracks_json=$(jq -n --arg name "$1" --argjson forced "$2" --arg audio "${3:-English}" '
     def track($id; $type; $lang; $name; $forced):
       {id: $id, type: $type, codec: "x", properties: {language: $lang, track_name: $name, forced_track: $forced, default_track: false}};
+
     {chapters: [], tracks: [
       track(0; "video"; "und"; null; false),
       track(1; "audio"; "eng"; $audio; false),
       track(2; "subtitles"; "eng"; $name; $forced),
       track(3; "subtitles"; "eng"; "English"; false),
       track(4; "subtitles"; "ger"; null; false)
-    ]}')
+    ]}
+  ')
   export striptracks_json
 }
 

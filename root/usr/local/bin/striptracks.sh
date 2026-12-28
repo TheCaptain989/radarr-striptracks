@@ -152,8 +152,10 @@ Options and Arguments:
                   <audio_languages> and <subtitle_languages> arguments.
 
       --flags-from-names
-                  Also treat subtitles tracks as forced when the word \"Forced\" is in the track name, even if
-                  the forced flag is not set. Affects track selection, reordering, and default subtitles.
+                  Also treat a flag as set when the track name says so, even if the flag itself is not set.
+                  Recognizes \"Forced\" (subtitles only), \"SDH\", \"Hearing Impaired\", \"Visually Impaired\",
+                  \"Audio Description\", \"Descriptive Audio\", and \"Commentary\".
+                  Affects track selection, reordering, and default tracks.
                   Flags in the output file are not changed.
 
       --disable-recycle
@@ -214,10 +216,17 @@ When <audio_languages> and <subtitle_languages> are omitted the script detects t
 languages configured in the Radarr or Sonarr profile. When used on the command line, they override
 the detected codes.  They are also accepted as positional parameters for backwards compatibility.
 
-Language modifiers are prefixed with plus \`+\` or minus \`-\` and may be \`f\` or \`d\` which
-selects tracks with or without Forced or Default flags set respectively, or a number which specifies
-the maximum tracks to keep. Multiple modifiers may be specified and all must match to select a
-track.
+Language modifiers are prefixed with plus \`+\` or minus \`-\` which selects tracks with or without
+the flag set respectively, and may be one or more of:
+  f   Forced
+  d   Default
+  h   Hearing impaired
+  v   Visual impaired
+  t   Text descriptions
+  o   Original language
+  c   Commentary
+or a number which specifies the maximum tracks to keep. Multiple modifiers may be specified and all
+must match to select a track.
 
 The name string is used as a case-insensitive match against the track name.
 
@@ -253,7 +262,7 @@ Examples:
                   # Enable debugging level 1, keeping English, Korean, and
                   # Japanese audio, and English and Spanish subtitles
 
-  $striptracks_script -f \"/movies/path/Finding Nemo (2003).mkv\" -a :eng:und -s :eng
+  $striptracks_script --file \"/movies/path/Finding Nemo (2003).mkv\" -a :eng:und -s :eng
                   # Batch Mode
                   # Keep English and Unknown audio and English subtitles,
                   # processing the video specified
@@ -268,6 +277,11 @@ Examples:
                   # Set the first Original language audio track, and if not found, the first English audio track, as default
                   # Set the first non-forced English subtitles tracks as default
                   # Force delete the original video after remuxing
+
+  $striptracks_script --subs :eng-f:eng --reorder --flags-from-names
+                  # Detect audio to keep, keep all English subtitles
+                  # Reorder the tracks so all forced subtitles tracks are placed after the regular subtitles.
+                  # Treat the forced flag as set when the track name contains "Forced"
 "
   echo "$usage"
 }
@@ -1807,7 +1821,8 @@ function parse_language_codes_to_json {
   # Unified parser for language code strings for track selection
   # Input: colon-separated codes, each code: :lang[+|-][modifiers][=match]...
   # Output: JSON array of objects, order matches input
-  # Modifiers can be f (forced), d (default), and/or a number (limit of tracks to keep; -1 in the JSON means all) (see issues #82 and #86)
+  # Modifiers can be f (forced), d (default), h (hearing impaired), v (visual impaired), t (text descriptions), o (original), c (commentary),
+  # and/or a number (limit of tracks to keep; -1 in the JSON means all) (see issues #82, #86, and #132)
   # Substring matching when = is used (see issue #111)
   # A track must match the language, the name, and all modifiers of a code (see get_track_matches_filter)
 
@@ -1860,29 +1875,11 @@ function parse_language_codes_to_json {
           -1
         end) as $limit |
         
-        # Build mods array based on modifiers present
+        # Build mods array based on modifiers present. A minus polarity means the flag must not be set.
         (
-          [] |
-          # Add forced modifier if f is present
-          if ($pm2.mods_raw | contains("f")) then
-            if ($pm2.polarity == "-") then
-              . + [{"forced": false}]
-            else
-              . + [{"forced": true}]
-            end
-          else
-            .
-          end |
-          # Add default modifier if d is present
-          if ($pm2.mods_raw | contains("d")) then
-            if ($pm2.polarity == "-") then
-              . + [{"default": false}]
-            else
-              . + [{"default": true}]
-            end
-          else
-            .
-          end
+          {"f": "forced", "d": "default", "h": "hearing_impaired", "v": "visual_impaired", "t": "text_descriptions", "o": "original", "c": "commentary"} |
+          to_entries |
+          map(select(.key as $letter | $pm2.mods_raw | contains($letter)) | {(.value): ($pm2.polarity != "-")})
         ) as $mods |
         
         # Build output object
@@ -1903,7 +1900,7 @@ function parse_language_codes_to_json {
 }
 function get_track_matches_filter {
   # Output the jq function shared by all track matching logic (selection, reordering, and default track)
-  # jq input: track object with language, name, and one key per modifier (forced, default)
+  # jq input: track object with language, name, and one key per modifier (forced, default, hearing_impaired, etc.)
   # jq argument: one rule object from parse_language_codes_to_json
   # The language, the name, and every modifier must all match (logical AND). A missing flag is the same as false.
   # NOTE: The rule limit is not evaluated here
@@ -1931,16 +1928,41 @@ function process_mkvmerge_json {
 
   export striptracks_json_processed=$(echo "$striptracks_json" | jq -jcM --argjson AudioRulesJSON "$audio_rules_json" \
     --argjson SubsRulesJSON "$subs_rules_json" --argjson FlagsFromNames "$flags_from_names" "$(get_track_matches_filter)"'
-    # True when the track is only considered forced because of its name (--flags-from-names option)
-    # Some releases only label forced subtitles in the track name, without setting the forced flag.
-    def inferred_forced:
+    # List the flags that are only considered set because of the track name (--flags-from-names option)
+    # Some releases only label tracks in the track name, without setting the matching flag.
+    def inferred_flags:
+      . as $track |
       (.properties.track_name // "" | ascii_downcase) as $name |
-      $FlagsFromNames and .properties.forced_track != true and .type == "subtitles" and
-      ($name | test("\\bforced\\b")) and ($name | test("\\b(non|not)[ -]?forced\\b") | not);
+      if $FlagsFromNames then
+        [
+          # The forced flag only applies to subtitles
+          (select(.type == "subtitles") | {flag: "forced", property: "forced_track", words: "forced"}),
+          {flag: "hearing_impaired", property: "flag_hearing_impaired", words: "sdh|hearing[ -]impaired"},
+          {flag: "visual_impaired", property: "flag_visual_impaired", words: "visually[ -]impaired|audio[ -]description|descriptive[ -]audio"},
+          {flag: "commentary", property: "flag_commentary", words: "commentary"}
+        ] |
+        map(. as $item |
+          select($track.properties[$item.property] != true and
+            # Whole words only, and not negated, e.g. "Non-Forced"
+            ($name | test("\\b(" + $item.words + ")\\b")) and
+            ($name | test("\\b(non|not|no|without)[ -]?(" + $item.words + ")\\b") | not)) |
+          .flag)
+      else [] end;
 
     # Simplify an mkvmerge track into the format needed by track_matches
+    # The flag names must match those used in parse_language_codes_to_json
     def simplify_track:
-      { language: .properties.language, name: .properties.track_name, forced: (.properties.forced_track == true or inferred_forced), default: .properties.default_track };
+      inferred_flags as $inferred |
+      { language: .properties.language,
+        name: .properties.track_name,
+        forced: (.properties.forced_track == true),
+        default: (.properties.default_track == true),
+        hearing_impaired: (.properties.flag_hearing_impaired == true),
+        visual_impaired: (.properties.flag_visual_impaired == true),
+        text_descriptions: (.properties.flag_text_descriptions == true),
+        original: (.properties.flag_original == true),
+        commentary: (.properties.flag_commentary == true)
+      } | reduce $inferred[] as $flag (.; .[$flag] = true);
 
     # Log chapter information
     if (.chapters[0].num_entries) then
@@ -1963,7 +1985,9 @@ function process_mkvmerge_json {
       # Add tracks one at a time to output object above
       .tracks += [
         $track |
-        .striptracks_debug_log = "Debug|Parsing track ID:\(.id) Type:\(.type) Name:\(.properties.track_name) Lang:\($track_lang) Codec:\(.codec) Default:\(.properties.default_track) Forced:\(.properties.forced_track)\(if inferred_forced then " (true from name)" else "" end)" |
+        .striptracks_debug_log = "Debug|Parsing track ID:\(.id) Type:\(.type) Name:\(.properties.track_name) Lang:\($track_lang) Codec:\(.codec) Default:\(.properties.default_track) Forced:\(.properties.forced_track)" +
+          (.properties | to_entries | map(select((.key | startswith("flag_")) and .value == true) | .key[5:]) | if length > 0 then " Flags:" + join(",") else "" end) +
+          (inferred_flags | if length > 0 then " Flags from name:" + join(",") else "" end) |
         # Use track language evaluation above
         .properties.language = $track_lang |
 
@@ -1971,7 +1995,8 @@ function process_mkvmerge_json {
         if .type == "video" then
           .striptracks_keep = true
         elif .type == "audio" or .type == "subtitles" then
-          .striptracks_log = "\(.id): \($track_lang) (\(.codec))\(if .properties.track_name then " \"" + .properties.track_name + "\"" else "" end)\(if inferred_forced then " (forced from name)" else "" end)" |
+          .striptracks_log = "\(.id): \($track_lang) (\(.codec))\(if .properties.track_name then " \"" + .properties.track_name + "\"" else "" end)" +
+            (inferred_flags | if length > 0 then " (" + join(", ") + " from name)" else "" end) |
           # Same logic for both audio and subtitles
           (if .type == "audio" then $AudioRulesJSON else $SubsRulesJSON end) as $currentRules |
           simplify_track as $simple_track |
@@ -2019,7 +2044,7 @@ function process_mkvmerge_json {
     else . end |
 
     # Output simplified dataset
-    { striptracks_log, tracks: .tracks | map({ id, type, language: .properties.language, name: .properties.track_name, forced: (.properties.forced_track == true or inferred_forced), default: .properties.default_track, striptracks_debug_log, striptracks_log, striptracks_keep }) }
+    { striptracks_log, tracks: .tracks | map({ id, type } + simplify_track + { striptracks_debug_log, striptracks_log, striptracks_keep }) }
   ')
   [ $striptracks_debug -ge 1 ] && echo "Debug|Track processing returned ${#striptracks_json_processed} bytes." | log
   [ $striptracks_debug -ge 2 ] && echo "Track processing returned: $(echo "$striptracks_json_processed" | jq)" | awk '{print "Debug|"$0}' | log

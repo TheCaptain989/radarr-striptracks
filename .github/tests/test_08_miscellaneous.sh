@@ -114,7 +114,7 @@ test_process_mkvmerge_json_complex_modifiers() {
 }
 
 # Build mkvmerge style JSON for track matching tests
-build_match_json() {
+build_json() {
   striptracks_json=$(jq -n '
     def track($id; $type; $lang; $name; $forced; $default):
       {id: $id, type: $type, codec: "x", properties: {language: $lang, track_name: $name, forced_track: $forced, default_track: $default}};
@@ -138,7 +138,7 @@ track_match() {
   export striptracks_debug=0 striptracks_reorder="true"
   export striptracks_audiokeep="$1"
   export striptracks_subskeep="$2"
-  build_match_json
+  build_json
   process_mkvmerge_json
   determine_track_order
   assert_equals "$3" "$(echo "$striptracks_json_processed" | jq -crM '[.tracks[] | select(.striptracks_keep) | .id] | join(",")')" "Wrong tracks kept: $1 $2"
@@ -175,7 +175,7 @@ test_match_audio_fallback() {
 
 test_chapters_logged() {
   export striptracks_debug=0 striptracks_audiokeep=":eng" striptracks_subskeep=":eng"
-  build_match_json
+  build_json
   process_mkvmerge_json
   assert_equals "null" "$(echo "$striptracks_json_processed" | jq -crM '.striptracks_log')" "Chapters logged for video without chapters"
   # Only the first entry is logged, and the track data must not be duplicated

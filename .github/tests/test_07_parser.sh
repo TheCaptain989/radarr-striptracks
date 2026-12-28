@@ -41,6 +41,14 @@ test_parser_combined_modifiers() {
   assert_equals '[{"forced":false},{"default":false}]' "$(echo "$out" | jq -crM '.[1].mods')"
 }
 
+test_parser_all_modifiers() {
+  local out
+  out=$(parse_language_codes_to_json ":eng+fdhvtoc2:fra-hc" "subtitles")
+  assert_equals '[{"forced":true},{"default":true},{"hearing_impaired":true},{"visual_impaired":true},{"text_descriptions":true},{"original":true},{"commentary":true}]' "$(echo "$out" | jq -crM '.[0].mods')"
+  assert_equals "2" "$(echo "$out" | jq -crM '.[0].limit')"
+  assert_equals '[{"hearing_impaired":false},{"commentary":false}]' "$(echo "$out" | jq -crM '.[1].mods')"
+}
+
 teardown_suite() {
   unset striptracks_exitstatus
 }
