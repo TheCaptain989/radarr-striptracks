@@ -107,6 +107,18 @@ test_forced_and_sdh_last() {
   assert_equals "0:0,0:2,0:4,0:1,0:3" "$striptracks_neworder"
 }
 
+# All set flags are listed together in the debug log
+test_flags_logged() {
+  striptracks_flags_from_names="true"
+  striptracks_json=$(jq -n '{tracks: [
+    {id: 0, type: "audio", codec: "x", properties: {language: "eng", default_track: false, forced_track: false, enabled_track: true}},
+    {id: 1, type: "subtitles", codec: "x", properties: {language: "eng", track_name: "SDH", default_track: true, flag_commentary: true, flag_original: false, forced_track: true}}
+  ]}')
+  process_mkvmerge_json
+  assert_equals "Debug|Parsing track ID:0 Type:audio Name:null Lang:eng Codec:x" "$(echo "$striptracks_json_processed" | jq -r '.tracks[0].striptracks_debug_log')"
+  assert_equals "Debug|Parsing track ID:1 Type:subtitles Name:SDH Lang:eng Codec:x Flags:default,commentary,forced Flags from name:hearing_impaired" "$(echo "$striptracks_json_processed" | jq -r '.tracks[1].striptracks_debug_log')"
+}
+
 teardown_suite() {
   unset striptracks_exitstatus
 }

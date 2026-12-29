@@ -1985,8 +1985,9 @@ function process_mkvmerge_json {
       # Add tracks one at a time to output object above
       .tracks += [
         $track |
-        .striptracks_debug_log = "Debug|Parsing track ID:\(.id) Type:\(.type) Name:\(.properties.track_name) Lang:\($track_lang) Codec:\(.codec) Default:\(.properties.default_track) Forced:\(.properties.forced_track)" +
-          (.properties | to_entries | map(select((.key | startswith("flag_")) and .value == true) | .key[5:]) | if length > 0 then " Flags:" + join(",") else "" end) +
+        .striptracks_debug_log = "Debug|Parsing track ID:\(.id) Type:\(.type) Name:\(.properties.track_name) Lang:\($track_lang) Codec:\(.codec)" +
+          # List all set flags, e.g. default_track, forced_track, flag_commentary
+          (.properties | to_entries | map(select(.value == true and (.key | test("^flag_|^(default|forced)_track$"))) | .key | sub("^flag_|_track$"; "")) | if length > 0 then " Flags:" + join(",") else "" end) +
           (inferred_flags | if length > 0 then " Flags from name:" + join(",") else "" end) |
         # Use track language evaluation above
         .properties.language = $track_lang |

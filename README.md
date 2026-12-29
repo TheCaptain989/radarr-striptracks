@@ -428,12 +428,12 @@ The `--reorder` option uses the order the language codes are specified in the `-
 
 For example, given a source video (w/original language of English) that has the following track order:
 
-> Track ID:0 Type:video Name:null Lang:und Codec:AVC/H.264/MPEG-4p10 Default:true Forced:false  
-> Track ID:1 Type:audio Name:French Lang:fre Codec:E-AC-3 Default:true Forced:false  
-> Track ID:2 Type:audio Name:German Lang:deu Codec:AC-3 Default:false Forced:false  
-> Track ID:3 Type:audio Name:English Lang:eng Codec:AC-3 Default:false Forced:false  
-> Track ID:4 Type:subtitles Name:French Lang:fre Codec:SubRip/SRT Default:false Forced:false  
-> Track ID:5 Type:subtitles Name:English Lang:eng Codec:SubRip/SRT Default:false Forced:false  
+> Track ID:0 Type:video Name:null Lang:und Codec:AVC/H.264/MPEG-4p10 Flags:default  
+> Track ID:1 Type:audio Name:French Lang:fre Codec:E-AC-3 Flags:default  
+> Track ID:2 Type:audio Name:German Lang:deu Codec:AC-3  
+> Track ID:3 Type:audio Name:English Lang:eng Codec:AC-3  
+> Track ID:4 Type:subtitles Name:French Lang:fre Codec:SubRip/SRT  
+> Track ID:5 Type:subtitles Name:English Lang:eng Codec:SubRip/SRT  
 
 And using the command line:
 
@@ -443,11 +443,11 @@ And using the command line:
 
 Will create an MKV file with tracks:
 
-> Track ID:0 Type:video Name:null Lang:und Codec:AVC/H.264/MPEG-4p10 Default:true Forced:false  
-> Track ID:1 Type:audio Name:English Lang:eng Codec:AC-3 Default:false Forced:false  
-> Track ID:2 Type:audio Name:French Lang:fre Codec:E-AC-3 Default:true Forced:false  
-> Track ID:3 Type:subtitles Name:English Lang:eng Codec:SubRip/SRT Default:false Forced:false  
-> Track ID:4 Type:subtitles Name:French Lang:fre Codec:SubRip/SRT Default:false Forced:false  
+> Track ID:0 Type:video Name:null Lang:und Codec:AVC/H.264/MPEG-4p10 Flags:default  
+> Track ID:1 Type:audio Name:English Lang:eng Codec:AC-3  
+> Track ID:2 Type:audio Name:French Lang:fre Codec:E-AC-3 Flags:default  
+> Track ID:3 Type:subtitles Name:English Lang:eng Codec:SubRip/SRT  
+> Track ID:4 Type:subtitles Name:French Lang:fre Codec:SubRip/SRT  
 
 </details>
 
