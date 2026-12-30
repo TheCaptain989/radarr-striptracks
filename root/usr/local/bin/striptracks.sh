@@ -280,9 +280,9 @@ function initialize_variables {
   # Default to Custom Script mode. Possible modes: "Batch", "Import", "Custom Script"
   export striptracks_mode="Custom Script"
   # Presence of '*_eventtype' variable sets script type when in Custom Script mode: "radarr", "sonarr"
-  export striptracks_type=$(printenv | sed -n 's/_eventtype *=.*$//p')
+  export striptracks_type=$(printenv | tr 'A-Z' 'a-z' | sed -n 's/_eventtype *=.*$//p')
   # Switch to Import mode if *_transfermode variable is found (see issues #52 and #121)
-  local transfermode=$(printenv | sed -n 's/_transfermode *=.*$//p')
+  local transfermode=$(printenv | tr 'A-Z' 'a-z' | sed -n 's/_transfermode *=.*$//p')
   if [ -n "$transfermode" ]; then
     export striptracks_mode="Import"
     export striptracks_type="$transfermode"    # "radarr", "sonarr"
