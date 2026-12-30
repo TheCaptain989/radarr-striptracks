@@ -30,6 +30,44 @@ test_org_code_in_default_subtitles() {
   assert_equals ":eng" "$striptracks_default_subtitles"
 }
 
+# Modifiers must be copied to every ISO code of the original language (see issue #136)
+test_org_code_modifiers() {
+  fake check_compat :
+  local item
+  striptracks_originalLangCode=":rum:ron"
+  for item in \
+    ":org|:rum:ron" \
+    ":org-h|:rum-h:ron-h" \
+    ":eng:org+1d:und|:eng:rum+1d:ron+1d:und" \
+    ":org-h:org:any+f|:rum-h:ron-h:rum:ron:any+f" \
+    ":org-f=Director's Cut & More:eng|:rum-f=Director's Cut & More:ron-f=Director's Cut & More:eng"; do
+    striptracks_audiokeep="${item%%|*}"
+    process_org_code striptracks_audiokeep
+    assert_equals "${item#*|}" "$striptracks_audiokeep" "Failed item: ${item%%|*}"
+  done
+}
+
+# Modifiers must not be moved to the preceding code when the original language is unknown
+test_org_code_modifiers_without_original_language() {
+  fake check_compat :
+  striptracks_originalLangCode=""
+  striptracks_audiokeep=":eng:org-h"
+  process_org_code striptracks_audiokeep
+  assert_equals ":eng" "$striptracks_audiokeep"
+}
+
+# Hearing impaired tracks must be removed when mkvmerge reports the first ISO code (see issue #136)
+test_org_code_modifiers_select_tracks() {
+  fake check_compat :
+  striptracks_originalLangCode=":rum:ron"
+  export striptracks_debug=0 striptracks_audiokeep=":org" striptracks_subskeep=":org-h"
+  process_org_code striptracks_audiokeep
+  process_org_code striptracks_subskeep
+  export striptracks_json='{"tracks":[{"id":0,"type":"audio","codec":"x","properties":{"language":"rum"}},{"id":1,"type":"subtitles","codec":"x","properties":{"language":"rum","flag_hearing_impaired":true}},{"id":2,"type":"subtitles","codec":"x","properties":{"language":"rum"}}]}'
+  process_mkvmerge_json
+  assert_equals "0,2" "$(echo "$striptracks_json_processed" | jq -crM '[.tracks[] | select(.striptracks_keep) | .id] | join(",")')"
+}
+
 test_track_reorder() {
   export striptracks_json_processed='{"tracks":[{"id":0,"type":"video","language":"und","striptracks_keep":true},{"id":1,"type":"audio","language":"eng","name":"name","striptracks_keep":true},{"id":2,"type":"subtitles","language":"fra","name":"comment forced","forced":true,"striptracks_keep":true},{"id":3,"type":"subtitles","language":"eng","name":"comment","forced":false,"striptracks_keep":true}]}'  
   export striptracks_audiokeep=":eng"

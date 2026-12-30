@@ -1096,11 +1096,28 @@ function process_org_code {
     fi
     striptracks_checked_org_compat=$((striptracks_checked_org_compat + 1))
 
-    # Log debug message if applicable
-    [ $striptracks_debug -ge 1 ] && echo "Debug|${var_name} argument ':org' specified. Changing '${!var_name}' to '${!var_name//:org/${striptracks_originalLangCode}}'" | log
+    # Replace :org with the original language code(s)
+    # Some languages have more than one ISO code (e.g. ':rum:ron'), so any modifiers and name match must be copied to each of them (see issue #136)
+    # Example: ':org-h:eng' becomes ':rum-h:ron-h:eng'
+    local -a lang_tokens org_codes
+    local lang_token org_code
+    local expanded_codes=""
+    IFS=: read -ra lang_tokens <<< "${!var_name#:}"
+    IFS=: read -ra org_codes <<< "${striptracks_originalLangCode#:}"
+    for lang_token in "${lang_tokens[@]}"; do
+      if [[ "$lang_token" == org* ]]; then
+        for org_code in "${org_codes[@]}"; do
+          expanded_codes+=":${org_code}${lang_token#org}"
+        done
+      else
+        expanded_codes+=":${lang_token}"
+      fi
+    done
 
-    # Replace :org with the original language code
-    declare -g "$var_name=${!var_name//:org/${striptracks_originalLangCode}}"
+    # Log debug message if applicable
+    [ $striptracks_debug -ge 1 ] && echo "Debug|${var_name} argument ':org' specified. Changing '${!var_name}' to '${expanded_codes}'" | log
+
+    declare -g "$var_name=${expanded_codes}"
   fi
 }
 function end_script {

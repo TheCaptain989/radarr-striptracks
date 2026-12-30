@@ -409,6 +409,7 @@ The `:any` language code is a special code. When used, the script will preserve 
 ### Original language code
 The `:org` language code is a special code. When used, instead of retaining a specific language, the script substitutes the original movie or TV show language as specified in its [The Movie Database](https://www.themoviedb.org/ "TMDB") or [The TVDB](https://www.thetvdb.com/ "TVDB") entry.  
 As an example, when importing "*Amores Perros (2000)*" with options `--audio :org:eng`, the Spanish and English audio tracks are preserved.  
+Any [modifiers](#language-code-modifiers) on `:org` are applied to every ISO code of the original language. For example, `:org-h` becomes `:rum-h:ron-h` for a Romanian movie. This applies to limit modifiers as well, so `:org+1` for a Norwegian movie becomes `:nno+1:nob+1:nor+1` which would keep one track each of Norwegian, Nynorsk, and Bokmål.  
 Several [Included Wrapper Scripts](#included-wrapper-scripts) use this special code.
 
 > [!NOTE]
