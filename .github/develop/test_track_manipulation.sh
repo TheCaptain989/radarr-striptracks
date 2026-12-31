@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034,SC2181,SC2154
 
 striptracks_debug=0
-source /workspaces/radarr-striptracks/root/usr/local/bin/striptracks.sh
+source /workspaces/radarr-striptracks/root/usr/local/striptracks/striptracks.sh
 
 striptracks_pid=$$
 log() {( while read -r; do echo "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]$REPLY"; done; )}
@@ -27,10 +27,10 @@ striptracks_mkvpropedit_default_args=""
 map_default_tracks
 echo "default_flags for :eng=comment -> $striptracks_mkvpropedit_default_args" 
  
-striptracks_default_subtitles=":eng=comment-f" 
+striptracks_default_subtitles=":eng+f=comment" 
 striptracks_mkvpropedit_default_args="" 
 map_default_tracks
-echo "default_flags for :eng=comment-f -> $striptracks_mkvpropedit_default_args" 
+echo "default_flags for :eng+f=comment -> $striptracks_mkvpropedit_default_args" 
  
 striptracks_default_subtitles=":eng-f=comment" 
 striptracks_mkvpropedit_default_args="" 

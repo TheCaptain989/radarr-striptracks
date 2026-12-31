@@ -26,8 +26,8 @@ update_docker_mods() {
 }
 
 # Checking for existing install
-if [ -f /usr/local/bin/striptracks.sh ]; then
-  VERSION=$(sed -nr 's/^ *export striptracks_ver="?([^"]+)"?/\1/p' /usr/local/bin/striptracks.sh)
+if [ -f /usr/local/striptracks/striptracks.sh ]; then
+  VERSION=$(sed -nr 's/^ *export striptracks_ver="?([^"]+)"?/\1/p' /usr/local/striptracks/striptracks.sh)
   echo "[mod-install] striptracks.sh already installed (version $VERSION). Skipping installation."
   exit 0
 fi
@@ -57,7 +57,7 @@ chmod +x /tmp/docker-mods
 [ $ret -ne 0 ] && echo "[mod-install] docker-mods installation error: $ret. Exiting." && exit 1
 
 # Get script version from installed mod
-VERSION=$(sed -nr 's/^ *export striptracks_ver="?([^"]+)"?/\1/p' /usr/local/bin/striptracks.sh)
+VERSION=$(sed -nr 's/^ *export striptracks_ver="?([^"]+)"?/\1/p' /usr/local/striptracks/striptracks.sh)
 [ "$DOCKER_MODS_DEBUG" = "true" ] && echo "[mod-install] striptracks.sh version: $VERSION"
 
 # Remaining setup that is normally done with s6-overlay init scripts, but that relies on a lot of Docker Mods dependencies
@@ -100,7 +100,7 @@ fi
 # Check ownership and attributes on each script file
 [ -z "$PUID" ] && owner_user="root" || owner_user="$PUID"
 [ -z "$PGID" ] && owner_group="root" || owner_group="$PGID"
-for file in /usr/local/bin/striptracks*.sh
+for file in /usr/local/striptracks/striptracks*.sh
 do
   # Change ownership
   if [ "$(stat -c '%G' "$file")" != "$owner_group" ]; then
@@ -112,5 +112,12 @@ do
   if [ ! -x "$file" ]; then
     echo "[mod-install] Making $file script executable."
     chmod +x "$file"
+  fi
+
+  # Link from the previous location, so existing configurations and wrapper scripts keep working
+  link="/usr/local/bin/${file##*/}"
+  if [ "$(readlink "$link")" != "$file" ]; then
+    echo "[mod-install] Linking $link to $file."
+    ln -sf "$file" "$link"
   fi
 done

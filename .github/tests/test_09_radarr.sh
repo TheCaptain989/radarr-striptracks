@@ -8,7 +8,7 @@
 _log() {( while read -r; do echo "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]$REPLY" >>striptracks.txt; done; )}
 
 setup_suite() {
-  source ../../root/usr/local/bin/striptracks.sh
+  source ../../root/usr/local/striptracks/striptracks.sh
   fake log :
   export test_video1="Racism_is_evil.webm"
   export video1_dir="Carmencita (1894)"

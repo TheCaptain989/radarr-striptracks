@@ -8,7 +8,7 @@
 _log() {( while read -r; do echo "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]$REPLY" >>striptracks.txt; done; )}
 
 setup_suite() {
-  source ../../root/usr/local/bin/striptracks.sh
+  source ../../root/usr/local/striptracks/striptracks.sh
   fake log :
   export test_video1="Racism_is_evil.webm"
   export video1_dir="Carmencita (1894)"
@@ -33,7 +33,7 @@ add_video() {
 
 configure_import() {
   call_api 0 "Setting ${striptracks_type^} configuration." "GET" "config/mediamanagement/1"
-  radarr_config="$(echo $striptracks_result | jq -crM ".useScriptImport=true | .scriptImportPath=\"$(realpath ../../root/usr/local/bin/striptracks.sh)\"")"
+  radarr_config="$(echo $striptracks_result | jq -crM ".useScriptImport=true | .scriptImportPath=\"$(realpath ../../root/usr/local/striptracks/striptracks.sh)\"")"
   call_api 0 "Setting ${striptracks_type^} configuration." "PUT" "config/mediamanagement/1" "$radarr_config"
 }
 

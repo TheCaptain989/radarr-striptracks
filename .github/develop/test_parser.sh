@@ -2,11 +2,11 @@
 # shellcheck disable=SC2034,SC2181,SC2154
 
 striptracks_debug=0
-source /workspaces/radarr-striptracks/root/usr/local/bin/striptracks.sh
+source /workspaces/radarr-striptracks/root/usr/local/striptracks/striptracks.sh
 setup_ansi_colors
 
 striptracks_pid=$$
-log() {( while read -r; do echo "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]$REPLY"; done; )}
+log() {( while read -r; do echo -n "$(date +"%Y-%m-%d %H:%M:%S.%1N")|[$striptracks_pid]"; echo_ansi "$REPLY"; done; )}
 execute_mkv_command() { :; }
 
 striptracks_json='{
@@ -251,12 +251,15 @@ striptracks_json_processed_org=$(echo "$striptracks_json" | jq -jcM --arg AudioK
 ')
 process_mkvmerge_json
 
-if [ "$striptracks_json_processed" = "$striptracks_json_processed_org" ]; then
+# Compare only the fields common to both versions, treating a missing flag (null) the same as false
+normalize='.tracks | map({id, type, language, name, forced: (.forced == true), default: (.default == true), striptracks_log, striptracks_keep})'
+if [ "$(echo "$striptracks_json_processed" | jq -cM "$normalize")" = "$(echo "$striptracks_json_processed_org" | jq -cM "$normalize")" ]; then
   echo -e "\t${ansi_green}JSON processing test passed!${ansi_nc}"
 else 
   echo -e "${ansi_red}ERROR: Processed JSON differs from original processing!${ansi_nc}"
   echo -e "\tOriginal: $(echo "$striptracks_json_processed_org" | jq -cM '.tracks | map(select(.striptracks_keep)|"{\(.id):\(.language)\(if .forced then ",f" else "" end)\(if .default then ",d" else "" end)}") | join(",")')"
   echo -e "\t     New: $(echo "$striptracks_json_processed" | jq -cM '.tracks | map(select(.striptracks_keep)|"{\(.id):\(.language)\(if .forced then ",f" else "" end)\(if .default then ",d" else "" end)}") | join(",")')"
+  exit 1
 fi
 
 # Test determine_track_order function
@@ -307,6 +310,7 @@ else
   echo -e "${ansi_red}ERROR: New track order differs from original processing!${ansi_nc}"
   echo -e "\tOriginal: $striptracks_neworder_org"
   echo -e "\t     New: $striptracks_neworder"
+  exit 1
 fi
 
 # Test map_default_tracks function
@@ -397,6 +401,7 @@ else
   echo -e "${ansi_red}ERROR: New default flags differ from original processing!${ansi_nc}"
   echo -e "\tOriginal: $striptracks_default_flags_org"
   echo -e "\t     New: $striptracks_mkvpropedit_default_args"
+  exit 1
 fi
 
 # Test issue #117 specific case

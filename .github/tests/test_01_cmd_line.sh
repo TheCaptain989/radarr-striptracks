@@ -4,7 +4,7 @@
 # Basic command line options
 
 setup_suite() {
-  source ../../root/usr/local/bin/striptracks.sh
+  source ../../root/usr/local/striptracks/striptracks.sh
   initialize_variables
 }
 
@@ -68,6 +68,11 @@ test_env_usage() {
 test_set_reorder(){
   process_command_line --reorder
   assert_equals "true" "$striptracks_reorder"
+}
+
+test_set_flags_from_names(){
+  process_command_line --flags-from-names
+  assert_equals "true" "$striptracks_flags_from_names"
 }
 
 test_set_disable_recycle(){

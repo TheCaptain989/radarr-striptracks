@@ -4,7 +4,7 @@
 # Different eventtype values
 
 setup_suite() {
-  source ../../root/usr/local/bin/striptracks.sh
+  source ../../root/usr/local/striptracks/striptracks.sh
   initialize_variables
   process_command_line -a :eng
   fake log :
